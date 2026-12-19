@@ -1,5 +1,7 @@
 # AI Governance Guardrails
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417886.svg)](https://doi.org/10.5281/zenodo.25417886)
+
 A working prototype that turns **governance obligations into enforceable runtime
 guardrails** for AI and agentic systems, with an ML risk layer and a circuit
 breaker to prevent systemic risk.
