@@ -11,7 +11,8 @@ prompt injection was shown to compromise real LLM-integrated applications by
 hiding instructions in content the model reads (Greshake et al., 2023), building
 on direct prompt-injection techniques (Perez & Ribeiro, 2022; Liu et al., 2023).
 OWASP now lists prompt injection, sensitive-information disclosure and excessive
-agency among the top risks for LLM applications (OWASP LLM Top 10, 2025), and
+agency among the top risks for LLM applications (OWASP LLM Top 10, 2025 and 2026
+editions), and
 NIST and MITRE give wider taxonomies of attacks on AI systems (NIST AI 100-2;
 MITRE ATLAS).
 
@@ -47,8 +48,10 @@ guardrails in agentic AI, "from governance norms to enforceable controls".
 Operationalization frameworks map organizational objectives and obligations to
 deployment controls (AI-GRACE, 2026; "AI Governance Control Stack for Operational
 Stability", 2026), and "Governance-as-a-service" proposes a multi-agent framework
-for compliance and policy enforcement (2025). This is exactly the intersection
-this PhD targets, and it is open enough to contribute to.
+for compliance and policy enforcement (2025). OWASP's GenAI Security Industry
+Framework Crosswalk (2026) maps GenAI risks to controls in 25 frameworks, but does
+not ask whether a mapped control can be enforced at runtime or what evidence shows
+it operates. That question is open, and it is the one this research targets.
 
 ## 4. Systemic risk, model risk and circuit breakers
 
@@ -66,8 +69,8 @@ Institute AI Safety Index, 2026).
 ## 5. Standards this work builds on
 
 NIST AI Risk Management Framework (AI 100-1) and its generative-AI profile (AI
-600-1); OWASP Top 10 for LLM Applications (2025) and for Agentic Applications
-(2026); NIST Secure Software Development Framework (SP 800-218 and the generative
+600-1); OWASP Top 10 for LLM Applications (2025, and the 2026 edition) and for
+Agentic Applications (2026); NIST Secure Software Development Framework (SP 800-218 and the generative
 AI profile 800-218A); OWASP Application Security Verification Standard (ASVS 5.0);
 MITRE ATLAS.
 
@@ -85,6 +88,9 @@ sketch of it.
 
 Foundation (verified, established):
 - OWASP Foundation. OWASP Top 10 for Large Language Model Applications, 2025.
+- OWASP GenAI Security Project. Top 10 for LLM Applications 2026.
+- OWASP GenAI Security Project. Top 10 for Agentic Applications for 2026 (Dec 2025).
+- OWASP GenAI Security Project. GenAI Security Industry Framework Crosswalk (2026).
 - Greshake, K., et al. (2023). Not what you've signed up for: compromising
   real-world LLM-integrated applications with indirect prompt injection. AISec '23.
 - Liu, Y., et al. (2023). Prompt injection attack against LLM-integrated
