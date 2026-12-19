@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "AI Governance Guardrails"
+type: software
+authors:
+  - family-names: Kaur
+    given-names: Inderpreet
+    orcid: "https://orcid.org/0000-0003-3050-5205"
+repository-code: "https://github.com/Inderpreet-kaur-20/ai-governance-guardrails"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-19
+keywords:
+  - cybersecurity
+  - AI governance
+  - runtime guardrails
+  - LLM security
