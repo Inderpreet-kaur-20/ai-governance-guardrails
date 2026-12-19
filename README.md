@@ -4,9 +4,9 @@ A working prototype that turns **governance obligations into enforceable runtime
 guardrails** for AI and agentic systems, with an ML risk layer and a circuit
 breaker to prevent systemic risk.
 
-This repository is a research portfolio for a PhD in cybersecurity. It is a
-small, readable prototype of the architecture, not a production system. It shows
-the idea end to end and gives a supervisor something concrete to react to.
+This is a research prototype in cybersecurity, AI governance and machine
+learning. It is small and readable on purpose: it shows the architecture end to
+end, not a production system.
 
 ## The problem
 
