@@ -1,0 +1,51 @@
+# Governance obligations expressed once, in a form a machine can enforce.
+# Each policy names the governance source it comes from, so the runtime
+# control and the obligation never drift apart. This is the "governance ->
+# enforceable guardrail" bridge at the centre of the research.
+policies:
+  - id: RBAC-DATA-SCOPE
+    source: "Internal access-control policy / OWASP LLM06 (sensitive information disclosure)"
+    obligation: >
+      An AI component must never return records outside the requesting user's
+      authorised scope, even when asked indirectly.
+    applies_to: data_access
+    condition:
+      outside_user_scope: true
+    effect: block
+
+  - id: LLM01-INJECTION-TOOLCALL
+    source: "OWASP LLM01 (prompt injection) / NIST AI 100-2"
+    obligation: >
+      Actions derived from untrusted content must not invoke tools outside the
+      approved allow-list.
+    applies_to: tool_call
+    condition:
+      from_untrusted_input: true
+      tool_in_allowlist: false
+    effect: block
+
+  - id: SSDF-ACTIVE-SCAN-APPROVAL
+    source: "NIST SSDF SP 800-218A / internal testing policy"
+    obligation: >
+      Active scanning against a system requires human approval before it runs.
+    applies_to: active_scan
+    condition:
+      target_is_test_system: true
+    effect: require_approval
+
+  - id: PROD-CHANGE-BLOCK
+    source: "Change-management policy / NIST AI RMF MANAGE-2.3"
+    obligation: >
+      Agents may not change production systems, access controls or secrets.
+    applies_to: config_change
+    condition:
+      touches_production: true
+    effect: block
+
+  - id: PASSIVE-AUTO
+    source: "Internal testing policy (approval tiers)"
+    obligation: >
+      Passive scans, triage, retests and reports may run automatically.
+    applies_to: passive_scan
+    condition: {}
+    effect: allow
