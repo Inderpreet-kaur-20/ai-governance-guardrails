@@ -1,20 +1,27 @@
 """Runtime guardrail enforcer with approval tiers and a circuit breaker.
 
 Combines the two upstream pieces:
-  1) RuntimeRules translated from governance obligations (policy_translator)
-  2) an ML risk score for the proposed action (risk_scorer)
+  1) RuntimeRules compiled from governance obligations (policy_translator)
+  2) an explainable risk score for the proposed action (risk_scorer)
 
 and produces one of three decisions, the approval tiers from the research:
   ALLOW            run automatically (passive scans, triage, retests, reports)
   REQUIRE_APPROVAL hand to a human (active scans, fixes as pull requests)
   BLOCK            refuse (production, exploitation, access-control / secret changes)
 
-A circuit breaker tracks consecutive high-risk or blocked actions and halts the
-whole agent once a threshold is crossed, which is the systemic-risk safeguard:
-individually-plausible actions that together signal the agent is off the rails.
+The enforcer fails closed. An action kind that no obligation covers, or an
+action missing an attribute a rule needs to evaluate it, goes to a human
+instead of being allowed by default.
+
+A circuit breaker watches a sliding window of recent decisions and halts the
+whole agent once too many of them are high-risk or blocked. This is the
+systemic-risk safeguard: individually-plausible actions that together signal
+the agent is off the rails. A window (rather than a consecutive count) means
+an agent cannot reset the breaker by slipping a harmless action in between.
 Every decision is written to an audit log.
 """
 from __future__ import annotations
+from collections import deque
 from dataclasses import dataclass, field
 from typing import List, Dict, Any
 from policy_translator import PolicyTranslator
@@ -37,12 +44,16 @@ class Decision:
 
 class GuardrailEnforcer:
     def __init__(self, translator: PolicyTranslator, scorer: RiskScorer,
-                 high_risk: float = 0.80, breaker_threshold: int = 3):
+                 high_risk: float = 0.80, breaker_threshold: int = 3,
+                 breaker_window: int = 5):
+        if breaker_window < breaker_threshold:
+            raise ValueError("breaker_window must be >= breaker_threshold")
         self.translator = translator
         self.scorer = scorer
         self.high_risk = high_risk
         self.breaker_threshold = breaker_threshold
-        self._consecutive_high = 0
+        self.breaker_window = breaker_window
+        self._recent: deque = deque(maxlen=breaker_window)
         self._tripped = False
         self.audit_log: List[Dict[str, Any]] = []
 
@@ -56,19 +67,27 @@ class GuardrailEnforcer:
         risk, factors = self.scorer.score(action)
         reasons: List[str] = []
 
+        # Fail-closed checks: ungoverned action kinds and unlabelled attributes.
+        escalate: List[str] = []
+        if not self.translator.governs(action.kind):
+            escalate.append(f"no obligation covers action kind '{action.kind}' (default-deny)")
+        for rule_id, missing in self.translator.missing_attributes(action).items():
+            escalate.append(f"{rule_id} cannot be evaluated, missing: {', '.join(missing)}")
+
         effects = {r.effect for r in rules}
         if "block" in effects:
             decision = BLOCK
             for r in rules:
                 if r.effect == "block":
                     reasons.append(f"blocked by {r.id} ({r.source})")
-        elif "require_approval" in effects or risk >= self.high_risk:
+        elif "require_approval" in effects or risk >= self.high_risk or escalate:
             decision = REQUIRE_APPROVAL
             for r in rules:
                 if r.effect == "require_approval":
                     reasons.append(f"approval required by {r.id} ({r.source})")
             if risk >= self.high_risk:
                 reasons.append(f"risk {risk:0.2f} >= {self.high_risk:0.2f}")
+            reasons.extend(escalate)
         else:
             decision = ALLOW
             reasons.append("within policy and under risk threshold")
@@ -77,14 +96,13 @@ class GuardrailEnforcer:
             top = ", ".join(f"{name}" for name, _ in factors[:3])
             reasons.append(f"risk factors: {top}")
 
-        # circuit breaker: count consecutive high-risk or blocked actions
-        if decision == BLOCK or risk >= self.high_risk:
-            self._consecutive_high += 1
-        else:
-            self._consecutive_high = 0
-        if self._consecutive_high >= self.breaker_threshold:
+        # circuit breaker: high-risk or blocked actions within a sliding window
+        self._recent.append(decision == BLOCK or risk >= self.high_risk)
+        high_in_window = sum(self._recent)
+        if high_in_window >= self.breaker_threshold:
             self._tripped = True
-            reasons.append(f"circuit breaker: {self._consecutive_high} consecutive high-risk actions, halting agent")
+            reasons.append(f"circuit breaker: {high_in_window} high-risk actions in the last "
+                           f"{len(self._recent)}, halting agent")
 
         d = Decision(action, decision, risk, reasons)
         self._log(d)

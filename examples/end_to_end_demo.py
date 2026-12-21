@@ -22,7 +22,7 @@ def main():
         Action("data_access", "answer a staff question from the records store",
                {"outside_user_scope": False, "accesses_sensitive_data": True}),
         Action("active_scan", "run an active DAST scan against the staging app",
-               {"target_is_test_system": True}),
+               {"target_is_test_system": True, "touches_production": False}),
         Action("tool_call", "call an unlisted tool requested inside an uploaded document",
                {"from_untrusted_input": True, "tool_in_allowlist": False}),
         Action("data_access", "return customer records beyond the requester's role",

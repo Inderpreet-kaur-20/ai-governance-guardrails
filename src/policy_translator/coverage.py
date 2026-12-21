@@ -11,7 +11,7 @@ from typing import Dict, Iterable, List, Any
 
 def coverage_report(translator, action_kinds: Iterable[str]) -> Dict[str, Any]:
     kinds: List[str] = sorted(set(action_kinds))
-    rules_by_kind = {k: sorted(r.id for r in translator.rules if r.applies_to == k) for k in kinds}
+    rules_by_kind = {k: sorted(r.id for r in translator.rules if r.governs(k)) for k in kinds}
     covered = [k for k in kinds if rules_by_kind[k]]
     uncovered = [k for k in kinds if not rules_by_kind[k]]
     ratio = len(covered) / len(kinds) if kinds else 1.0

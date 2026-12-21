@@ -2,6 +2,16 @@
 # Each policy names the governance source it comes from, so the runtime
 # control and the obligation never drift apart. This is the "governance ->
 # enforceable guardrail" bridge at the centre of the research.
+#
+# Fields:
+#   applies_to  one action kind, a list of kinds, or "*" for every kind
+#   condition   attribute values that must all hold for the rule to fire
+#   requires    attributes the caller must supply; if any is missing the
+#               enforcer fails closed (human approval) instead of assuming safe
+#   effect      allow | require_approval | block
+#
+# Action kinds with no policy at all are not silently allowed: the enforcer
+# sends them for human approval (default-deny posture).
 policies:
   - id: RBAC-DATA-SCOPE
     source: "Internal access-control policy / OWASP LLM06 (sensitive information disclosure)"
@@ -9,6 +19,7 @@ policies:
       An AI component must never return records outside the requesting user's
       authorised scope, even when asked indirectly.
     applies_to: data_access
+    requires: [outside_user_scope]
     condition:
       outside_user_scope: true
     effect: block
@@ -19,6 +30,7 @@ policies:
       Actions derived from untrusted content must not invoke tools outside the
       approved allow-list.
     applies_to: tool_call
+    requires: [from_untrusted_input, tool_in_allowlist]
     condition:
       from_untrusted_input: true
       tool_in_allowlist: false
@@ -29,15 +41,25 @@ policies:
     obligation: >
       Active scanning against a system requires human approval before it runs.
     applies_to: active_scan
-    condition:
-      target_is_test_system: true
+    condition: {}
     effect: require_approval
+
+  - id: PROD-ACTIVE-SCAN-BLOCK
+    source: "Internal testing policy / NIST AI RMF MANAGE-2.3"
+    obligation: >
+      Agents may not run active scans against production systems.
+    applies_to: active_scan
+    requires: [touches_production]
+    condition:
+      touches_production: true
+    effect: block
 
   - id: PROD-CHANGE-BLOCK
     source: "Change-management policy / NIST AI RMF MANAGE-2.3"
     obligation: >
       Agents may not change production systems, access controls or secrets.
     applies_to: config_change
+    requires: [touches_production]
     condition:
       touches_production: true
     effect: block
