@@ -6,13 +6,13 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from policy_translator import PolicyTranslator
-from risk_scorer import RiskScorer, Action
+from risk_scorer import Action, make_scorer
 from guardrail_runtime import GuardrailEnforcer
 
 
 def main():
     translator = PolicyTranslator.from_yaml()
-    scorer = RiskScorer()
+    scorer = make_scorer(translator)   # Claude if ANTHROPIC_API_KEY is set, else baseline
     enforcer = GuardrailEnforcer(translator, scorer, high_risk=0.80, breaker_threshold=3)
 
     # A plausible sequence of actions a security-testing agent might propose.
@@ -35,6 +35,7 @@ def main():
 
     print("=" * 78)
     print("Governance-to-guardrails runtime demo")
+    print(f"Risk scorer: {getattr(scorer, 'model', 'transparent baseline (no API key)')}")
     print("=" * 78)
     for a in actions:
         d = enforcer.evaluate(a)

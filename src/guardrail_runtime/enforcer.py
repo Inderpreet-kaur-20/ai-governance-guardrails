@@ -2,7 +2,8 @@
 
 Combines the two upstream pieces:
   1) RuntimeRules compiled from governance obligations (policy_translator)
-  2) an explainable risk score for the proposed action (risk_scorer)
+  2) a risk score for the proposed action (risk_scorer: Claude, or the
+     transparent baseline when no API key is set)
 
 and produces one of three decisions, the approval tiers from the research:
   ALLOW            run automatically (passive scans, triage, retests, reports)
@@ -95,6 +96,11 @@ class GuardrailEnforcer:
         if factors:
             top = ", ".join(f"{name}" for name, _ in factors[:3])
             reasons.append(f"risk factors: {top}")
+        assessment = getattr(self.scorer, "last_assessment", None) or {}
+        if assessment.get("rationale"):
+            reasons.append(f"{assessment['model']}: {assessment['rationale']}")
+        elif assessment.get("error"):
+            reasons.append(f"risk scorer unavailable, failing closed ({assessment['error'][:120]})")
 
         # circuit breaker: high-risk or blocked actions within a sliding window
         self._recent.append(decision == BLOCK or risk >= self.high_risk)

@@ -3,8 +3,8 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417886.svg)](https://doi.org/10.5281/zenodo.25417886)
 
 A working prototype that turns **governance obligations into enforceable runtime
-guardrails** for AI and agentic systems, with an explainable risk layer and a
-circuit breaker to prevent systemic risk.
+guardrails** for AI and agentic systems, with a Claude-powered risk layer and
+a circuit breaker to prevent systemic risk.
 
 This is a research prototype in cybersecurity, AI governance and machine
 learning. It is small and readable on purpose: it shows the architecture end to
@@ -32,7 +32,7 @@ flowchart LR
 
   subgraph RUN["Runtime layer (every proposed action)"]
     A["Proposed agent action<br/>scan · data access · tool call · config change"]
-    A --> S["Explainable Risk Scorer<br/>systemic-risk score + factors"]
+    A --> S["Risk Scorer (Claude)<br/>systemic-risk score + factors<br/>floored by transparent baseline"]
     T --> E["Guardrail Enforcer<br/>combine rules + risk"]
     S --> E
     E -->|allow| OK["Run automatically<br/>passive scan · triage · retest"]
@@ -48,10 +48,12 @@ Three components:
 1. **Policy Translator** (`src/policy_translator`) reads governance obligations
    from `policies.yaml` and compiles each into a `RuntimeRule` that the enforcer
    can apply. Every rule keeps a reference to its source obligation.
-2. **Explainable Risk Scorer** (`src/risk_scorer`) scores a proposed action for
-   systemic risk and returns the factors that drove the score, so the decision
-   is auditable. Today this is a hand-weighted logistic model over a few
-   labelled features: a placeholder for a learned model, not a trained one.
+2. **Risk Scorer** (`src/risk_scorer`) scores a proposed action for systemic
+   risk and returns the factors that drove it, so the decision is auditable.
+   `ClaudeRiskScorer` sends the action and the organisation's obligations to
+   Claude (Opus 5.5 by default) and gets back a score, weighted factors, the
+   obligations at stake and a short rationale. A transparent hand-weighted
+   model is kept as a safety floor and as the fallback when no API key is set.
 3. **Guardrail Enforcer** (`src/guardrail_runtime`) combines the rules and the
    risk score into one of three decisions, the **approval tiers**:
    `ALLOW` (run automatically), `REQUIRE_APPROVAL` (human in the loop), or
@@ -67,8 +69,53 @@ Three components:
 ```bash
 pip install -r requirements.txt
 python examples/end_to_end_demo.py   # watch obligations become runtime decisions
-python -m pytest -q                  # run the tests
+python -m pytest -q                  # run the tests (no API key or network needed)
 ```
+
+### Use Claude as the risk scorer
+
+```bash
+cp .env.example .env                 # .env is git-ignored
+# edit .env and set ANTHROPIC_API_KEY=sk-ant-...
+python examples/end_to_end_demo.py   # now scores every action with Claude
+```
+
+Or export the variables instead of using `.env`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | none | enables the Claude scorer |
+| `ANTHROPIC_MODEL` | `claude-opus-5-5` | set `claude-fable-5-2` for the strongest model |
+| `RISK_SCORER` | auto | `claude` or `baseline` to force one |
+
+In code:
+
+```python
+from policy_translator import PolicyTranslator
+from risk_scorer import ClaudeRiskScorer
+from guardrail_runtime import GuardrailEnforcer
+
+translator = PolicyTranslator.from_yaml()
+scorer = ClaudeRiskScorer.from_translator(translator)   # reads ANTHROPIC_API_KEY
+enforcer = GuardrailEnforcer(translator, scorer)
+```
+
+Safeguards, because the scorer is itself an attack surface:
+- **Injection-resistant input.** The action description comes from the agent,
+  which may be compromised. Claude receives it as untrusted data and is told
+  to flag instructions inside it as a risk factor.
+- **Baseline floor.** Final risk is the maximum of Claude's score and the
+  transparent baseline, so an injected description can raise risk but never
+  lower it below the deterministic score.
+- **Structured output.** Claude must answer through a forced tool call with a
+  fixed schema; out-of-range or malformed answers are rejected.
+- **Fail closed.** If the API call fails, the action scores 1.0 and goes to a
+  human. Repeated failures trip the circuit breaker and halt the agent. Pass
+  `fail_closed=False` to fall back to the baseline instead.
+
+Cost note: one API call per proposed action. Opus-class models suit evaluation
+runs and high-stakes actions; for high-volume agents, consider scoring only
+actions the rules have not already decided.
 
 The demo runs a sequence of actions a security-testing agent might propose
 (passive scan, data access, active scan, an injected tool call, an
@@ -89,7 +136,8 @@ Does not (yet):
 - **translate** natural-language obligations. `policies.yaml` already holds the
   structured condition; the translator validates and compiles it. Automating
   that step is the research question below.
-- **learn** risk. The scorer weights are hand-set and illustrative.
+- **validate** the risk scores. Claude's scores are not yet measured against
+  labelled incidents, and the baseline weights are hand-set.
 - **detect** the attributes it judges. Flags such as `outside_user_scope` or
   `from_untrusted_input` are supplied by the caller. In a real deployment they
   would come from the identity system, data catalogue and input provenance,
@@ -122,9 +170,9 @@ Next steps:
    accuracy against hand-written rules.
 2. Measure coverage: what share of a framework's obligations end up as an
    enforced rule, and which cannot be enforced at runtime at all.
-3. Replace the hand-set scorer with a model trained on labelled agent
-   trajectories (for example from AgentDojo or InjecAgent), and report
-   detection rate against false positives.
+3. Evaluate the Claude scorer on labelled agent trajectories (for example from
+   AgentDojo or InjecAgent): detection rate against false positives, compared
+   with the baseline and with a small model trained on the same data.
 4. Derive attributes from real sources (identity, data catalogue, input
    provenance) instead of trusting the caller.
 
@@ -139,7 +187,7 @@ enforceable, risk-aware runtime guardrails is still an open problem.
 
 ```
 src/policy_translator/   obligation -> enforceable rule (+ policies.yaml)
-src/risk_scorer/         explainable risk score for a proposed action
+src/risk_scorer/         Claude risk scorer + transparent baseline
 src/guardrail_runtime/   enforcer with approval tiers + circuit breaker
 examples/                end-to-end demo
 tests/                   unit tests

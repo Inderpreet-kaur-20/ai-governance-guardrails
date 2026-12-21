@@ -6,7 +6,7 @@ flowchart LR
 
   subgraph RUN["Runtime layer (every proposed action)"]
     A["Proposed agent action<br/>scan · data access · tool call · config change"]
-    A --> S["Explainable Risk Scorer<br/>systemic-risk score + factors"]
+    A --> S["Risk Scorer (Claude)<br/>systemic-risk score + factors"]
     T --> E["Guardrail Enforcer<br/>combine rules + risk"]
     S --> E
     E -->|allow| OK["Run automatically<br/>passive scan · triage · retest"]

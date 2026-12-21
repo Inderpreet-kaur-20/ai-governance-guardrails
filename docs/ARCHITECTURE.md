@@ -21,19 +21,29 @@ validates and compiles. In the full research this is where language models
 would map a natural-language obligation to a structured rule, and where
 **coverage** of the obligations would be measured.
 
-## 2. Explainable Risk Scorer
+## 2. Risk Scorer
 
-Input: a proposed action with attributes (touches production, outside user
-scope, from untrusted input, destructive, accesses sensitive data, on the tool
-allow-list, on a test system).
+Input: a proposed action (kind, description, attributes such as touches
+production, outside user scope, from untrusted input, destructive) plus the
+governance obligations in force.
 
-Output: a risk score in [0, 1] and the factors that drove it.
+Output: a risk score in [0, 1], the factors that drove it, the obligations at
+stake and a short rationale.
+
+Two implementations share one interface, `score(action) -> (risk, factors)`:
+
+- `ClaudeRiskScorer` asks Claude (Opus 5.5 by default, Fable 5.2 optional)
+  through a forced `report_risk` tool call with a fixed schema. The action is
+  passed as untrusted data. Its score is floored by the baseline, and any API
+  or parsing failure fails closed (risk 1.0, human approval).
+- `RiskScorer` is a transparent hand-weighted logistic model. It is the floor
+  under Claude's score and the fallback when no API key is configured.
 
 Why it matters: rules catch the known, named cases; the risk score catches the
-pattern that no single rule names. It is deliberately **explainable**: a
-governance decision has to be auditable. The hand-weighted model here is a stand-in
-for a model trained on labelled agent trajectories and incident data, which the
-research would evaluate for detection rate against false positives.
+pattern that no single rule names, including signals hidden in free-text
+descriptions that boolean features cannot see. It stays **explainable** because
+a governance decision has to be auditable: the factors and rationale go into
+the audit log.
 
 ## 3. Guardrail Enforcer
 
