@@ -8,8 +8,8 @@ authors:
     orcid: "https://orcid.org/0000-0003-3050-5205"
 repository-code: "https://github.com/Inderpreet-kaur-20/ai-governance-guardrails"
 license: MIT
-version: 1.0.0
-date-released: 2026-12-19
+version: 2.0.0
+date-released: 2026-12-21
 keywords:
   - cybersecurity
   - AI governance

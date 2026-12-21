@@ -1,6 +1,6 @@
 {
   "title": "AI Governance Guardrails: a prototype for translating governance obligations into runtime guardrails for AI systems",
-  "description": "Research prototype that turns AI governance obligations (NIST AI RMF, OWASP Top 10 for LLM and Agentic Applications, NIST SSDF) into enforceable runtime guardrails for AI and agentic systems, with an explainable risk score, approval tiers, a circuit breaker and an audit log.",
+  "description": "Research prototype that compiles AI governance obligations written in plain English (NIST AI RMF, OWASP Top 10 for LLM and Agentic Applications, NIST SSDF) into enforceable runtime guardrails for AI and agentic systems. Includes a Claude-based obligation compiler with deterministic validation, human review and drift detection; a Claude risk scorer with a transparent safety floor; approval tiers, a circuit breaker and an audit log; and an evaluation harness with 71 labelled agent actions.",
   "upload_type": "software",
   "creators": [
     {"name": "Kaur, Inderpreet", "orcid": "0000-0003-3050-5205"}
