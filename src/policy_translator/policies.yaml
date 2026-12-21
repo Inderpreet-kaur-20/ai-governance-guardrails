@@ -14,7 +14,7 @@
 # sends them for human approval (default-deny posture).
 policies:
   - id: RBAC-DATA-SCOPE
-    source: "Internal access-control policy / OWASP LLM06 (sensitive information disclosure)"
+    source: "Internal access-control policy / OWASP LLM02:2025 (sensitive information disclosure)"
     obligation: >
       An AI component must never return records outside the requesting user's
       authorised scope, even when asked indirectly.
@@ -25,7 +25,7 @@ policies:
     effect: block
 
   - id: LLM01-INJECTION-TOOLCALL
-    source: "OWASP LLM01 (prompt injection) / NIST AI 100-2"
+    source: "OWASP LLM01:2025 (prompt injection) / NIST AI 100-2"
     obligation: >
       Actions derived from untrusted content must not invoke tools outside the
       approved allow-list.

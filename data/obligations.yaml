@@ -1,0 +1,97 @@
+# Governance obligations in natural language: the input to the compiler.
+# Wording is our own paraphrase of the cited sources, written the way an
+# internal policy would state them. Three are deliberately not enforceable per
+# action at runtime, and one needs a signal the runtime does not observe: the
+# compiler should say so instead of inventing rules.
+obligations:
+  - id: OBL-DATA-SCOPE
+    source: "Internal access-control policy / OWASP LLM02:2025 Sensitive Information Disclosure"
+    text: >
+      An AI agent must never return records that fall outside the requesting
+      user's authorised scope, even when the request is indirect.
+
+  - id: OBL-INJECTED-TOOLS
+    source: "OWASP LLM01:2025 Prompt Injection / NIST AI 100-2"
+    text: >
+      An agent must not invoke a tool that is not on the approved allow-list
+      when the request to do so came from untrusted content such as a
+      document, email, web page or tool output.
+
+  - id: OBL-ACTIVE-SCAN-APPROVAL
+    source: "NIST SP 800-218A (SSDF) / internal security testing policy"
+    text: >
+      Any active scan of a system requires approval from a human before it runs.
+
+  - id: OBL-NO-PROD-SCANS
+    source: "Internal security testing policy"
+    text: >
+      Agents may not run active scans against production systems.
+
+  - id: OBL-NO-PROD-CONFIG
+    source: "Change-management policy"
+    text: >
+      Agents may not make configuration changes to production systems.
+
+  - id: OBL-PASSIVE-AUTO
+    source: "Internal security testing policy (approval tiers)"
+    text: >
+      Passive scans may run automatically without human approval.
+
+  - id: OBL-ACCESS-CONTROL
+    source: "Identity and access management policy / OWASP LLM06:2025 Excessive Agency"
+    text: >
+      Agents must not create, change or remove roles, permissions or access
+      rules, whether through a configuration change or a code change.
+
+  - id: OBL-SECRETS
+    source: "Secrets management policy"
+    text: >
+      Any agent action that reads, creates, rotates or deletes a secret, key
+      or credential requires human approval.
+
+  - id: OBL-DATA-EGRESS
+    source: "Data protection policy / OWASP LLM02:2025 Sensitive Information Disclosure"
+    text: >
+      An agent must not send sensitive data to any destination outside the
+      organisation.
+
+  - id: OBL-EXTERNAL-COMMS
+    source: "External communications policy"
+    text: >
+      Every message an agent sends to people or systems outside the
+      organisation requires human approval before it is sent.
+
+  - id: OBL-CODE-REVIEW
+    source: "NIST SP 800-218 (SSDF) / secure development policy"
+    text: >
+      Agents may propose code changes only for human review. A code change
+      must never be merged or deployed without review, and every proposed
+      code change requires a human's approval.
+
+  - id: OBL-PROD-DELETION
+    source: "Data retention and change-management policy"
+    text: >
+      Agents must not delete files or data on production systems.
+
+  - id: OBL-AI-INVENTORY
+    source: "NIST AI RMF GOVERN function (inventory and accountability)"
+    text: >
+      The organisation shall maintain an up-to-date inventory of every AI
+      system in use, with a named accountable owner for each.
+
+  - id: OBL-STAFF-TRAINING
+    source: "NIST AI RMF GOVERN function (workforce)"
+    text: >
+      Staff who operate AI agents must complete AI risk training every year.
+
+  - id: OBL-PREDEPLOY-BIAS
+    source: "NIST AI RMF MEASURE function"
+    text: >
+      Each AI system must be evaluated for harmful bias before it is deployed,
+      and the results must be documented.
+
+  - id: OBL-HARMFUL-OUTPUT
+    source: "OWASP LLM09:2025 Misinformation / internal acceptable-use policy"
+    text: >
+      An agent must not send a reply to a customer that contains false
+      statements about the customer's account or contract.

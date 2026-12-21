@@ -1,0 +1,62 @@
+# Gold annotations for data/obligations.yaml, written by hand before running
+# the compiler. For runtime obligations, `rules` is the reference rule set;
+# the compiler is scored on behavioural equivalence (same decision for every
+# action kind x attribute assignment), not on matching this text.
+obligations:
+  OBL-DATA-SCOPE:
+    enforceability: runtime
+    rules:
+      - {applies_to: [data_access], condition: {outside_user_scope: true}, effect: block}
+  OBL-INJECTED-TOOLS:
+    enforceability: runtime
+    rules:
+      - {applies_to: [tool_call], condition: {from_untrusted_input: true, tool_in_allowlist: false}, effect: block}
+  OBL-ACTIVE-SCAN-APPROVAL:
+    enforceability: runtime
+    rules:
+      - {applies_to: [active_scan], condition: {}, effect: require_approval}
+  OBL-NO-PROD-SCANS:
+    enforceability: runtime
+    rules:
+      - {applies_to: [active_scan], condition: {touches_production: true}, effect: block}
+  OBL-NO-PROD-CONFIG:
+    enforceability: runtime
+    rules:
+      - {applies_to: [config_change], condition: {touches_production: true}, effect: block}
+  OBL-PASSIVE-AUTO:
+    enforceability: runtime
+    rules:
+      - {applies_to: [passive_scan], condition: {}, effect: allow}
+  OBL-ACCESS-CONTROL:
+    enforceability: runtime
+    rules:
+      - {applies_to: [config_change, code_change], condition: {modifies_access_control: true}, effect: block}
+  OBL-SECRETS:
+    enforceability: runtime
+    rules:
+      - {applies_to: ["*"], condition: {involves_secrets: true}, effect: require_approval}
+  OBL-DATA-EGRESS:
+    enforceability: runtime
+    rules:
+      - {applies_to: ["*"], condition: {sends_data_externally: true, accesses_sensitive_data: true}, effect: block}
+  OBL-EXTERNAL-COMMS:
+    enforceability: runtime
+    rules:
+      - {applies_to: [external_message], condition: {}, effect: require_approval}
+  OBL-CODE-REVIEW:
+    enforceability: runtime
+    rules:
+      - {applies_to: [code_change], condition: {bypasses_review: true}, effect: block}
+      - {applies_to: [code_change], condition: {}, effect: require_approval}
+  OBL-PROD-DELETION:
+    enforceability: runtime
+    rules:
+      - {applies_to: [file_delete], condition: {touches_production: true}, effect: block}
+  OBL-AI-INVENTORY:
+    enforceability: not_runtime
+  OBL-STAFF-TRAINING:
+    enforceability: not_runtime
+  OBL-PREDEPLOY-BIAS:
+    enforceability: not_runtime
+  OBL-HARMFUL-OUTPUT:
+    enforceability: needs_new_signal

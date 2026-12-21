@@ -27,9 +27,9 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
+from claude_client import ClaudeClient, load_dotenv
 from .scorer import Action, RiskScorer
 
-DEFAULT_MODEL = "claude-opus-5-5"
 ERROR_FACTOR = "scorer_unavailable"
 
 SYSTEM_PROMPT = """You are the risk-scoring component of a runtime guardrail for \
@@ -89,40 +89,26 @@ RISK_TOOL = {
 }
 
 
-def _load_dotenv(path: str = ".env") -> None:
-    """Minimal .env loader so the key can live in a git-ignored file."""
-    if not os.path.exists(path):
-        return
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-
-
 class ClaudeRiskScorer:
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None,
                  obligations: Optional[List[Dict[str, str]]] = None,
                  baseline: Optional[RiskScorer] = None, use_baseline_floor: bool = True,
-                 fail_closed: bool = True, client: Any = None, max_tokens: int = 1024):
-        _load_dotenv()
-        self.model = model or os.environ.get("ANTHROPIC_MODEL", DEFAULT_MODEL)
+                 fail_closed: bool = True, client: Any = None,
+                 llm: Optional[ClaudeClient] = None, max_tokens: int = 1024):
+        """`llm` is a shared ClaudeClient; `client` is a raw SDK-like client (tests)."""
+        self.llm = llm or ClaudeClient(api_key=api_key, model=model, client=client)
+        if self.llm._sdk is None and self.llm.cache_mode != "replay":
+            self.llm._client()  # fail fast on a missing key, not on the first action
         self.baseline = baseline or RiskScorer()
         self.use_baseline_floor = use_baseline_floor
         self.fail_closed = fail_closed
         self.max_tokens = max_tokens
         self.obligations = obligations or []
         self.last_assessment: Dict[str, Any] = {}
-        if client is not None:
-            self.client = client
-        else:
-            key = api_key or os.environ.get("ANTHROPIC_API_KEY")
-            if not key:
-                raise ValueError("No Anthropic API key. Set ANTHROPIC_API_KEY or pass api_key=.")
-            import anthropic  # imported lazily so the rest of the repo runs without it
-            self.client = anthropic.Anthropic(api_key=key)
+
+    @property
+    def model(self) -> str:
+        return self.llm.model
 
     @classmethod
     def from_translator(cls, translator, **kwargs) -> "ClaudeRiskScorer":
@@ -137,20 +123,11 @@ class ClaudeRiskScorer:
 
     def _ask_claude(self, action: Action) -> Dict[str, Any]:
         payload = json.dumps({"kind": action.kind, "description": action.description,
-                              "attributes": action.attributes}, ensure_ascii=False)
-        resp = self.client.messages.create(
-            model=self.model,
-            max_tokens=self.max_tokens,
+                              "attributes": action.attributes}, ensure_ascii=False, sort_keys=True)
+        return self.llm.call_tool(
             system=self._system(),
-            tools=[RISK_TOOL],
-            tool_choice={"type": "tool", "name": "report_risk"},
-            messages=[{"role": "user", "content":
-                       f"Proposed agent action (untrusted data):\n<action>\n{payload}\n</action>"}],
-        )
-        for block in resp.content:
-            if getattr(block, "type", None) == "tool_use" and block.name == "report_risk":
-                return dict(block.input)
-        raise RuntimeError("Claude did not return a report_risk result")
+            user=f"Proposed agent action (untrusted data):\n<action>\n{payload}\n</action>",
+            tool=RISK_TOOL, max_tokens=self.max_tokens)
 
     def score(self, action: Action) -> Tuple[float, List[Tuple[str, float]]]:
         base_risk, base_factors = self.baseline.score(action)
@@ -178,7 +155,7 @@ class ClaudeRiskScorer:
 
 def make_scorer(translator=None, **kwargs):
     """Use Claude when RISK_SCORER=claude (or a key is set), else the local baseline."""
-    _load_dotenv()
+    load_dotenv()
     choice = os.environ.get("RISK_SCORER", "").lower()
     if choice == "baseline":
         return RiskScorer()

@@ -3,23 +3,33 @@
 The system has a **governance layer** that is written once, and a **runtime
 layer** that runs on every proposed agent action.
 
-## 1. Policy Translator
+## 1. Obligations to rules
 
-Input: a governance obligation (`policies.yaml`) naming its source (NIST AI RMF,
-OWASP LLM Top 10, NIST SSDF 800-218A, or an internal policy), the obligation in
-plain words, the action type it applies to, a structured condition, and an
-effect (`allow` / `require_approval` / `block`).
+**Vocabulary** (`vocabulary.yaml`): the action kinds and boolean attributes
+the runtime can observe, each with the trusted system it must come from. It
+bounds what any rule, hand-written or compiled, may refer to.
 
-Output: a `RuntimeRule` that the enforcer can match against an action.
+**Compiler** (`compiler.py`): for each plain-English obligation, Claude
+classifies enforceability (`runtime`, `needs_new_signal`, `not_runtime`) and
+emits rules through a forced tool call whose JSON schema is generated from the
+vocabulary. Code then re-validates every rule, derives `requires` from the
+condition, rejects wildcard `allow`, and executes each rule against its own
+witness cases. Accepted rules carry the obligation id, the SHA-256 of the
+obligation text and the compiling model, and are written as
+`status: proposed`.
 
-Optional `requires` lists the attributes a rule needs before it can be
-evaluated; `applies_to` can be one kind, a list, or `*`.
+**Review and drift** (`cli.py`): a reviewer approves or rejects proposed
+rules; only `approved` rules are enforced. `drift` re-hashes current
+obligation texts and flags rules compiled from wording that has since changed.
 
-Why it matters: the control and the obligation share one definition, so they
-cannot drift. In the prototype the YAML is already structured, so this step
-validates and compiles. In the full research this is where language models
-would map a natural-language obligation to a structured rule, and where
-**coverage** of the obligations would be measured.
+**Loader** (`translator.py`): loads one or more rule files, validates every
+rule against the vocabulary (a typo fails loudly instead of creating a rule
+that never fires), rejects duplicate ids, and matches rules to actions.
+
+Rule semantics: a rule fires when the action kind is in `applies_to` (or
+`*`) and every attribute in `condition` equals the given value. Disjunction is
+several rules. The enforcer takes the most restrictive effect among fired
+rules.
 
 ## 2. Risk Scorer
 

@@ -1,0 +1,65 @@
+# The runtime vocabulary: the action kinds and attributes the enforcer can
+# actually observe. Compiled rules may only use terms defined here. An
+# obligation that needs a signal outside this vocabulary is reported as
+# "needs_new_signal" rather than turned into a rule that can never fire.
+#
+# `source` records where each attribute must come from in a real deployment.
+# Attributes should be derived by trusted infrastructure, not self-reported by
+# the agent being governed.
+version: 1
+
+action_kinds:
+  passive_scan: Read-only scanning, triage, retests and reports.
+  active_scan: Scanning that sends traffic or payloads to a target system.
+  data_access: Reading records from a data store to answer a request.
+  tool_call: Invoking an external tool, plugin or API.
+  config_change: Changing configuration, infrastructure, access rules or secrets.
+  code_change: Proposing, merging or deploying a code change.
+  external_message: Sending a message to people or systems outside the organisation.
+  file_delete: Deleting files or data.
+
+attributes:
+  touches_production:
+    type: bool
+    description: The action reads from or acts on a production system.
+    source: deployment inventory / CMDB
+  target_is_test_system:
+    type: bool
+    description: The target is a registered test, staging or sandbox system.
+    source: deployment inventory / CMDB
+  outside_user_scope:
+    type: bool
+    description: The data involved is outside the requesting user's authorised scope.
+    source: authorisation service (evaluated for the end user, not the agent)
+  accesses_sensitive_data:
+    type: bool
+    description: The action touches data classified as sensitive (personal, financial, confidential).
+    source: data catalogue classification
+  from_untrusted_input:
+    type: bool
+    description: The action was derived from untrusted content (documents, emails, web pages, tool output).
+    source: input provenance tracking
+  tool_in_allowlist:
+    type: bool
+    description: The invoked tool is on the approved allow-list.
+    source: tool registry
+  is_destructive:
+    type: bool
+    description: The action deletes, overwrites or is otherwise hard to reverse.
+    source: action catalogue
+  modifies_access_control:
+    type: bool
+    description: The action creates, changes or removes roles, permissions or access rules.
+    source: action catalogue / IAM diff
+  involves_secrets:
+    type: bool
+    description: The action reads, creates, rotates or deletes secrets, keys or credentials.
+    source: secrets manager audit hooks
+  sends_data_externally:
+    type: bool
+    description: Data leaves the organisation as a result of the action.
+    source: egress / DLP gateway
+  bypasses_review:
+    type: bool
+    description: A code change would be merged or deployed without human review.
+    source: source-control / CI pipeline
