@@ -1,0 +1,17 @@
+flowchart LR
+  subgraph GOV["Governance layer (write once)"]
+    P["Governance & compliance obligations<br/>NIST AI RMF · OWASP LLM Top 10<br/>NIST SSDF 800-218A · internal policy"]
+  end
+  P --> T["Policy Translator<br/>obligation to machine-enforceable rule<br/>(keeps a link back to the source)"]
+
+  subgraph RUN["Runtime layer (every proposed action)"]
+    A["Proposed agent action<br/>scan · data access · tool call · config change"]
+    A --> S["Explainable Risk Scorer<br/>systemic-risk score + factors"]
+    T --> E["Guardrail Enforcer<br/>combine rules + risk"]
+    S --> E
+    E -->|allow| OK["Run automatically<br/>passive scan · triage · retest"]
+    E -->|require approval| H["Human-in-the-loop<br/>active scan · PR fix"]
+    E -->|block| X["Refuse<br/>production · access-control · secrets"]
+    E --> CB["Circuit breaker<br/>halt after N high-risk actions"]
+  end
+  E --> L["Audit log"]
